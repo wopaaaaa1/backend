@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { PassportModule } from '@nestjs/passport';
-import { OrderDetailsService } from './orderdetails.service';
-import { OrderDetailsController } from './orderdetails.controller';
+import { OrderItemsService } from './orderdetails.service';
+import { OrderItemsController } from './orderdetails.controller';
 import { DatabaseModule } from '../database/database.module';
 
 @Module({
@@ -9,8 +9,8 @@ import { DatabaseModule } from '../database/database.module';
     DatabaseModule,
     PassportModule.register({ defaultStrategy: 'jwt' }),
   ],
-  controllers: [OrderDetailsController],
-  providers: [OrderDetailsService],
-  exports: [OrderDetailsService],
+  controllers: [OrderItemsController],
+  providers: [OrderItemsService],
+  exports: [OrderItemsService],
 })
-export class OrderDetailsModule {}
+export class OrderItemsModule {}
