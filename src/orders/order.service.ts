@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
 import { RowDataPacket, OkPacket } from 'mysql2';
 
@@ -9,74 +9,80 @@ export class OrdersService {
   private pool = () => this.db.getPool();
 
   async createOrder(data: {
+    order_number: string;
     customer_id: number;
-    order_date?: string;
-    status?: string;
+    shipping_address_id?: number | null;
+    billing_address_id?: number | null;
+    status?: 'pending' | 'paid' | 'processing' | 'shipped' | 'delivered' | 'cancelled' | 'refunded';
+    subtotal_cents: number;
+    shipping_cents?: number;
+    tax_cents?: number;
+    total_cents: number;
+    currency?: string;
+    notes?: string | null;
   }) {
     const [result] = await this.pool().execute<OkPacket>(
-      'INSERT INTO orders (customer_id, order_date, status) VALUES (?, COALESCE(?, CURRENT_TIMESTAMP), COALESCE(?, ?))',
-      [data.customer_id, data.order_date || null, data.status || null, 'Pending'],
+      `INSERT INTO orders (
+         order_number, customer_id, shipping_address_id, billing_address_id,
+         status, subtotal_cents, shipping_cents, tax_cents, total_cents, currency, notes
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        data.order_number,
+        data.customer_id,
+        data.shipping_address_id ?? null,
+        data.billing_address_id ?? null,
+        data.status ?? 'pending',
+        data.subtotal_cents,
+        data.shipping_cents ?? 0,
+        data.tax_cents ?? 0,
+        data.total_cents,
+        data.currency ?? 'USD',
+        data.notes ?? null,
+      ],
     );
-    return { order_id: result.insertId, ...data };
-  }
-
-  async findByCustomerId(customer_id: number) {
-    const [rows] = await this.pool().execute<RowDataPacket[]>(
-      'SELECT order_id, customer_id, order_date, status FROM orders WHERE customer_id = ?',
-      [customer_id],
-    );
-    return rows;
+    return this.findById(result.insertId);
   }
 
   async findById(id: number) {
-    const [rows] = await this.pool().execute<RowDataPacket[]>(
-      'SELECT order_id, customer_id, order_date, status FROM orders WHERE order_id = ?',
-      [id],
-    );
+    const [rows] = await this.pool().execute<RowDataPacket[]>('SELECT * FROM orders WHERE id = ?', [id]);
     return rows[0];
   }
 
   async getAll() {
     const [rows] = await this.pool().execute<RowDataPacket[]>(
-      'SELECT order_id, customer_id, order_date, status FROM orders',
+      'SELECT * FROM orders ORDER BY created_at DESC',
     );
     return rows;
   }
 
-  async updateOrder(
-    id: number,
-    partial: {
-      customer_id?: number;
-      order_date?: string;
-      status?: string;
-    },
-  ) {
+  async updateOrder(id: number, partial: Record<string, any>) {
+    const allowed = [
+      'shipping_address_id',
+      'billing_address_id',
+      'status',
+      'subtotal_cents',
+      'shipping_cents',
+      'tax_cents',
+      'total_cents',
+      'currency',
+      'notes',
+    ];
     const fields: string[] = [];
     const values: any[] = [];
-
-    if (partial.customer_id !== undefined) {
-      fields.push('customer_id = ?');
-      values.push(partial.customer_id);
+    for (const key of allowed) {
+      if (partial[key] !== undefined) {
+        fields.push(`${key} = ?`);
+        values.push(partial[key]);
+      }
     }
-    if (partial.order_date !== undefined) {
-      fields.push('order_date = ?');
-      values.push(partial.order_date);
-    }
-    if (partial.status !== undefined) {
-      fields.push('status = ?');
-      values.push(partial.status);
-    }
-
-    if (fields.length === 0) return await this.findById(id);
-
+    if (fields.length === 0) return this.findById(id);
     values.push(id);
-    const sql = `UPDATE orders SET ${fields.join(', ')} WHERE order_id = ?`;
-    await this.pool().execute(sql, values);
+    await this.pool().execute(`UPDATE orders SET ${fields.join(', ')} WHERE id = ?`, values);
     return this.findById(id);
   }
 
   async deleteOrder(id: number) {
-    const [res] = await this.pool().execute<OkPacket>('DELETE FROM orders WHERE order_id = ?', [id]);
+    const [res] = await this.pool().execute<OkPacket>('DELETE FROM orders WHERE id = ?', [id]);
     return res.affectedRows > 0;
   }
 }

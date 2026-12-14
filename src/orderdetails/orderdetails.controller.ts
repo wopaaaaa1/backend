@@ -1,57 +1,34 @@
 import { Controller, Get, Post, Put, Delete, Body, Param, UseGuards } from '@nestjs/common';
-import { OrderDetailsService } from './orderdetails.service';
+import { OrderItemsService } from './orderdetails.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 
-@Controller('order-details')
-export class OrderDetailsController {
-  constructor(private orderDetailsSession: OrderDetailsService) {}
+@UseGuards(JwtAuthGuard)
+@Controller('order-items')
+export class OrderItemsController {
+  constructor(private orderItemsService: OrderItemsService) {}
 
-  // Get all order details (protected)
-  @UseGuards(JwtAuthGuard)
   @Get()
   async getAll() {
-    return this.orderDetailsSession.getAll();
+    return this.orderItemsService.getAll();
   }
 
-  // Get single order detail by id (protected)
-  @UseGuards(JwtAuthGuard)
   @Get(':id')
   async getOne(@Param('id') id: string) {
-    return this.orderDetailsSession.findById(+id);
+    return this.orderItemsService.findById(+id);
   }
 
-  // Create order detail (open - for demo)
   @Post()
-  async create(
-    @Body()
-    body: {
-      order_id: number;
-      product_id: number;
-      quantity?: number;
-    },
-  ) {
-    return this.orderDetailsSession.createOrderDetail(body);
+  async create(@Body() body: any) {
+    return this.orderItemsService.createOrderItem(body);
   }
 
-  // Update order detail (protected)
-  @UseGuards(JwtAuthGuard)
   @Put(':id')
-  async update(
-    @Param('id') id: string,
-    @Body()
-    body: {
-      order_id?: number;
-      product_id?: number;
-      quantity?: number;
-    },
-  ) {
-    return this.orderDetailsSession.updateOrderDetail(+id, body);
+  async update(@Param('id') id: string, @Body() body: any) {
+    return this.orderItemsService.updateOrderItem(+id, body);
   }
 
-  // Delete order detail (protected)
-  @UseGuards(JwtAuthGuard)
   @Delete(':id')
   async remove(@Param('id') id: string) {
-    return this.orderDetailsSession.deleteOrderDetail(+id);
+    return this.orderItemsService.deleteOrderItem(+id);
   }
 }

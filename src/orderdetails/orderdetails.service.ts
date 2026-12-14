@@ -1,82 +1,78 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
 import { RowDataPacket, OkPacket } from 'mysql2';
 
 @Injectable()
-export class OrderDetailsService {
+export class OrderItemsService {
   constructor(private db: DatabaseService) {}
 
   private pool = () => this.db.getPool();
 
-  async createOrderDetail(data: {
+  async createOrderItem(data: {
     order_id: number;
-    product_id: number;
-    quantity?: number;
+    variant_id?: number | null;
+    product_title_snapshot: string;
+    sku_snapshot: string;
+    unit_price_cents: number;
+    quantity: number;
+    line_total_cents: number;
   }) {
     const [result] = await this.pool().execute<OkPacket>(
-      'INSERT INTO order_details (order_id, product_id, quantity) VALUES (?, ?, ?)',
-      [data.order_id, data.product_id, data.quantity ?? 1],
+      `INSERT INTO order_items (
+         order_id, variant_id, product_title_snapshot, sku_snapshot,
+         unit_price_cents, quantity, line_total_cents
+       ) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [
+        data.order_id,
+        data.variant_id ?? null,
+        data.product_title_snapshot,
+        data.sku_snapshot,
+        data.unit_price_cents,
+        data.quantity,
+        data.line_total_cents,
+      ],
     );
-    return { order_detail_id: result.insertId, ...data };
-  }
-
-  async findByOrderId(order_id: number) {
-    const [rows] = await this.pool().execute<RowDataPacket[]>(
-      'SELECT order_detail_id, order_id, product_id, quantity FROM order_details WHERE order_id = ?',
-      [order_id],
-    );
-    return rows;
+    return this.findById(result.insertId);
   }
 
   async findById(id: number) {
     const [rows] = await this.pool().execute<RowDataPacket[]>(
-      'SELECT order_detail_id, order_id, product_id, quantity FROM order_details WHERE order_detail_id = ?',
+      'SELECT * FROM order_items WHERE id = ?',
       [id],
     );
     return rows[0];
   }
 
   async getAll() {
-    const [rows] = await this.pool().execute<RowDataPacket[]>(
-      'SELECT order_detail_id, order_id, product_id, quantity FROM order_details',
-    );
+    const [rows] = await this.pool().execute<RowDataPacket[]>('SELECT * FROM order_items');
     return rows;
   }
 
-  async updateOrderDetail(
-    id: number,
-    partial: {
-      order_id?: number;
-      product_id?: number;
-      quantity?: number;
-    },
-  ) {
+  async updateOrderItem(id: number, partial: Record<string, any>) {
+    const allowed = [
+      'variant_id',
+      'product_title_snapshot',
+      'sku_snapshot',
+      'unit_price_cents',
+      'quantity',
+      'line_total_cents',
+    ];
     const fields: string[] = [];
     const values: any[] = [];
-
-    if (partial.order_id !== undefined) {
-      fields.push('order_id = ?');
-      values.push(partial.order_id);
+    for (const key of allowed) {
+      if (partial[key] !== undefined) {
+        fields.push(`${key} = ?`);
+        values.push(partial[key]);
+      }
     }
-    if (partial.product_id !== undefined) {
-      fields.push('product_id = ?');
-      values.push(partial.product_id);
-    }
-    if (partial.quantity !== undefined) {
-      fields.push('quantity = ?');
-      values.push(partial.quantity);
-    }
-
-    if (fields.length === 0) return await this.findById(id);
-
+    if (fields.length === 0) return this.findById(id);
     values.push(id);
-    const sql = `UPDATE order_details SET ${fields.join(', ')} WHERE order_detail_id = ?`;
-    await this.pool().execute(sql, values);
+    await this.pool().execute(`UPDATE order_items SET ${fields.join(', ')} WHERE id = ?`, values);
     return this.findById(id);
   }
 
-  async deleteOrderDetail(id: number) {
-    const [res] = await this.pool().execute<OkPacket>('DELETE FROM order_details WHERE order_detail_id = ?', [id]);
+  async deleteOrderItem(id: number) {
+    const [res] = await this.pool().execute<OkPacket>('DELETE FROM order_items WHERE id = ?', [id]);
     return res.affectedRows > 0;
   }
 }

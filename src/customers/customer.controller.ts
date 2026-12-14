@@ -6,51 +6,30 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 export class CustomersController {
   constructor(private customersService: CustomersService) {}
 
-  // Get all customers (protected)
   @UseGuards(JwtAuthGuard)
   @Get()
   async getAll() {
     return this.customersService.getAll();
   }
 
-  // Get single customer by id (protected)
   @UseGuards(JwtAuthGuard)
   @Get(':id')
   async getOne(@Param('id') id: string) {
     return this.customersService.findById(+id);
   }
 
-  // Create customer (open - for demo)
+  @UseGuards(JwtAuthGuard)
   @Post()
-  async create(
-    @Body()
-    body: {
-      first_name: string;
-      last_name: string;
-      email: string;
-      phone?: string;
-    },
-  ) {
+  async create(@Body() body: any) {
     return this.customersService.createCustomer(body);
   }
 
-  // Update customer (protected)
   @UseGuards(JwtAuthGuard)
   @Put(':id')
-  async update(
-    @Param('id') id: string,
-    @Body()
-    body: {
-      first_name?: string;
-      last_name?: string;
-      email?: string;
-      phone?: string;
-    },
-  ) {
+  async update(@Param('id') id: string, @Body() body: any) {
     return this.customersService.updateCustomer(+id, body);
   }
 
-  // Delete customer (protected)
   @UseGuards(JwtAuthGuard)
   @Delete(':id')
   async remove(@Param('id') id: string) {
