@@ -6,11 +6,18 @@ import * as dotenv from 'dotenv';
 async function bootstrap() {
   dotenv.config();
   const app = await NestFactory.create(AppModule);
-  const port = Number(process.env.PORT);
-  app.enableCors();
-  // await app.listen(+port);
-
-  app.getHttpAdapter().get('/', (req, res) => res.send({ message: 'MARHAY NA ALDAW!!' }));
+  const port = Number(process.env.PORT) || 3001;
+  app.enableCors({
+    origin: [
+      'http://localhost:3000',
+      'http://localhost:3001',
+      'http://localhost:3002',
+      'http://127.0.0.1:3000',
+    ],
+    credentials: true,
+    methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+  });
 
   await app.listen(port, '0.0.0.0');
   console.log(`Server listening on http://localhost:${port}`);

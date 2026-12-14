@@ -51,6 +51,14 @@ export class CustomersService {
     return rows[0];
   }
 
+  async findByUserId(userId: number) {
+    const [rows] = await this.pool().execute<RowDataPacket[]>(
+      'SELECT * FROM customers WHERE user_id = ?',
+      [userId],
+    );
+    return rows[0] ?? null;
+  }
+
   async getAll() {
     const [rows] = await this.pool().execute<RowDataPacket[]>('SELECT * FROM customers');
     return rows;

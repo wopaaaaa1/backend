@@ -3,7 +3,7 @@ import { CartItemsService } from './cart-items.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 
 @UseGuards(JwtAuthGuard)
-@Controller('cart-items')
+@Controller(['cart_items', 'cart-items'])
 export class CartItemsController {
   constructor(private cartItemsService: CartItemsService) {}
 

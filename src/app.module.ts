@@ -10,9 +10,11 @@ import { CartItemsModule } from './cart_items/cart-items.module';
 import { AddressesModule } from './address/address.module';
 import { CategoriesModule } from './categories/category.module';
 import { ProductVariantsModule } from './variant/variant.module';
+import { CartsModule } from './cart/cart.module';
+import { PaymentsModule } from './payments/payment.module';
 
  @Module({
-   imports: [DatabaseModule, UsersModule, AuthModule, CustomersModule, ProductsModule, OrdersModule, OrderItemsModule, CartItemsModule, AddressesModule, CategoriesModule, ProductVariantsModule],
+   imports: [DatabaseModule, UsersModule, AuthModule, CustomersModule, ProductsModule, OrdersModule, OrderItemsModule, CartItemsModule, AddressesModule, CategoriesModule, ProductVariantsModule, CartsModule, PaymentsModule],
  })
 
 export class AppModule {}

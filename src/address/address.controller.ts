@@ -3,7 +3,7 @@ import { AddressesService } from './address.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 
 @UseGuards(JwtAuthGuard)
-@Controller('addresses')
+@Controller(['address', 'addresses'])
 export class AddressesController {
   constructor(private addressesService: AddressesService) {}
 

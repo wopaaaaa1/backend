@@ -13,6 +13,12 @@ export class CustomersController {
   }
 
   @UseGuards(JwtAuthGuard)
+  @Get('user/:userId')
+  async getByUser(@Param('userId') userId: string) {
+    return this.customersService.findByUserId(+userId);
+  }
+
+  @UseGuards(JwtAuthGuard)
   @Get(':id')
   async getOne(@Param('id') id: string) {
     return this.customersService.findById(+id);

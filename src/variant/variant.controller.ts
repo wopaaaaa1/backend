@@ -2,7 +2,7 @@ import { Controller, Get, Post, Put, Delete, Body, Param, UseGuards } from '@nes
 import { ProductVariantsService } from './variant.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 
-@Controller('product-variants')
+@Controller(['variant', 'product-variants'])
 export class ProductVariantsController {
   constructor(private variantsService: ProductVariantsService) {}
 
