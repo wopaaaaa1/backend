@@ -8,6 +8,25 @@ export class CustomersService {
 
   private pool = () => this.db.getPool();
 
+  private normalizeGender(gender?: string | null) {
+    if (!gender) return null;
+    const normalized = gender.trim().toLowerCase().replace(/\s+/g, '_');
+    const allowed = ['male', 'female', 'non_binary', 'prefer_not_to_say'];
+    return allowed.includes(normalized) ? normalized : 'prefer_not_to_say';
+  }
+
+  private normalizeDate(dateStr?: string | null) {
+    if (!dateStr) return null;
+    const trimmed = dateStr.trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed;
+    const parts = trimmed.split('/');
+    if (parts.length === 3) {
+      const [mm, dd, yyyy] = parts;
+      return `${yyyy}-${mm.padStart(2, '0')}-${dd.padStart(2, '0')}`;
+    }
+    return trimmed;
+  }
+
   async createCustomer(data: {
     user_id: number;
     first_name: string;
@@ -16,11 +35,16 @@ export class CustomersService {
     email: string;
     phone?: string | null;
     date_of_birth?: string | null;
-    gender?: 'male' | 'female' | 'non_binary' | 'prefer_not_to_say' | null;
+    gender?: string | null;
     company_name?: string | null;
     tax_id?: string | null;
     marketing_opt_in?: boolean;
   }) {
+    const existing = await this.findByUserId(data.user_id);
+    if (existing) {
+      return this.updateCustomer(existing.id, data);
+    }
+
     const [result] = await this.pool().execute<OkPacket>(
       `INSERT INTO customers (
          user_id, first_name, middle_name, last_name, email, phone,
@@ -33,11 +57,11 @@ export class CustomersService {
         data.last_name,
         data.email,
         data.phone ?? null,
-        data.date_of_birth ?? null,
-        data.gender ?? null,
+        this.normalizeDate(data.date_of_birth),
+        this.normalizeGender(data.gender),
         data.company_name ?? null,
         data.tax_id ?? null,
-        data.marketing_opt_in ?? false,
+        Boolean(data.marketing_opt_in),
       ],
     );
     return this.findById(result.insertId);
@@ -81,8 +105,11 @@ export class CustomersService {
     const values: any[] = [];
     for (const key of allowed) {
       if (partial[key] !== undefined) {
+        let val = partial[key];
+        if (key === 'gender') val = this.normalizeGender(val);
+        if (key === 'date_of_birth') val = this.normalizeDate(val);
         fields.push(`${key} = ?`);
-        values.push(partial[key]);
+        values.push(val);
       }
     }
     if (fields.length === 0) return this.findById(id);
